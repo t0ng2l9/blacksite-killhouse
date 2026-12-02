@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BLACKSITE // KILLHOUSE 04 — Photorealistic Tactical FPS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Damage / Suppression Vignette Overlay -->
+    <div id="damage-overlay"></div>
+
+    <!-- Bodycam Tactical Overlay (toggled via B) -->
+    <div id="bodycam-overlay" class="hidden">
+      <div class="bc-top-right">
+        <div class="bc-rec"><span class="bc-dot"></span>REC // AXON-TAC4</div>
+        <div id="bc-timestamp">2026-12-02 18:42:11 -0500</div>
+        <div class="bc-meta">CAM-04 // UNIT-KILO // 4K60</div>
+      </div>
+      <div class="bc-bottom-left">SECTOR 09 // BLACKSITE KILLHOUSE</div>
+    </div>
+
+    <!-- In-Game Minimalist Tactical HUD -->
+    <div id="hud" class="hidden">
+      <!-- Top Compass & Mission Strip -->
+      <div class="hud-top">
+        <div class="hud-mission-pill">
+          <span class="dot-live"></span>
+          <span id="hud-mode-label">LIVE BREACH</span>
+          <span class="sep">|</span>
+          <span id="hud-wave-label">WAVE 01</span>
+          <span class="sep">|</span>
+          <span id="hud-hostiles-label">HOSTILES: 05</span>
+        </div>
+        <div class="compass-wrap">
+          <div id="compass-tape"></div>
+          <div class="compass-caret">▼</div>
+          <div id="compass-deg">000°</div>
+        </div>
+        <div class="hud-score-pill">
+          <span class="lbl">SCORE</span>
+          <span id="hud-score">0000</span>
+          <span class="sep">|</span>
+          <span class="lbl">TIME</span>
+          <span id="hud-timer">00:00.0</span>
+        </div>
+      </div>
+
+      <!-- Dynamic Crosshair + Hitmarker -->
+      <div id="crosshair">
+        <div class="ch-line ch-top"></div>
+        <div class="ch-line ch-bottom"></div>
+        <div class="ch-line ch-left"></div>
+        <div class="ch-line ch-right"></div>
+        <div class="ch-dot"></div>
+      </div>
+      <div id="hitmarker">
+        <span class="hm hm-tl"></span>
+        <span class="hm hm-tr"></span>
+        <span class="hm hm-bl"></span>
+        <span class="hm hm-br"></span>
+      </div>
+
+      <!-- Kill Feed / Tactical Callouts -->
+      <div id="kill-feed"></div>
+      <div id="center-banner" class="hidden"></div>
+
+      <!-- Bottom Left: Health / Armor / Stance -->
+      <div class="hud-bottom-left">
+        <div class="stance-row">
+          <span id="hud-stance">STAND</span>
+          <span id="hud-fps">60 FPS</span>
+        </div>
+        <div class="bar-group">
+          <div class="bar-label"><span>ARMOR</span><span id="hud-armor-val">100</span></div>
+          <div class="bar-track"><div id="hud-armor-bar" class="bar-fill armor"></div></div>
+        </div>
+        <div class="bar-group">
+          <div class="bar-label"><span>HEALTH</span><span id="hud-hp-val">100</span></div>
+          <div class="bar-track"><div id="hud-hp-bar" class="bar-fill hp"></div></div>
+        </div>
+      </div>
+
+      <!-- Bottom Right: Weapon Status & Attachments -->
+      <div class="hud-bottom-right">
+        <div class="weapon-name-row">
+          <span id="hud-weapon-name">MK-18 MOD-X</span>
+          <span id="hud-fire-mode" class="pill-tag">AUTO</span>
+        </div>
+        <div class="ammo-row">
+          <span id="hud-ammo-mag">30</span>
+          <span class="ammo-slash">/</span>
+          <span id="hud-ammo-res">180</span>
+        </div>
+        <div class="attach-row">
+          <span id="att-sup" class="att-badge active">[V] SUPP</span>
+          <span id="att-las" class="att-badge active">[L] PEQ-15</span>
+          <span id="att-fl" class="att-badge">[F] LIGHT</span>
+          <span id="att-bc" class="att-badge">[B] BODYCAM</span>
+        </div>
+      </div>
+
+      <!-- Reload Hint -->
+      <div id="reload-prompt" class="hidden">RELOAD [R]</div>
+    </div>
+
+    <!-- Main Menu / Pause Overlay -->
+    <div id="menu-overlay">
+      <div class="menu-panel">
+        <div class="menu-kicker">TACTICAL MICRO-ARENA // WEBGL2 PBR ENGINE</div>
+        <h1 class="menu-title">BLACKSITE <span>//</span> KILLHOUSE 04</h1>
+        <p class="menu-sub">
+          Rain-slicked industrial CQB compound. Real-time PBR reflections, procedural 1024px materials,
+          volumetric lighting, ballistic tracers &amp; adaptive AI sentinels.
+        </p>
+
+        <div class="menu-modes">
+          <button id="btn-mode-combat" class="mode-card active">
+            <div class="mode-title">LIVE BREACH</div>
+            <div class="mode-desc">Tactical waves of armored combat sentinels &amp; recon drones.</div>
+          </button>
+          <button id="btn-mode-trial" class="mode-card">
+            <div class="mode-title">KILLHOUSE TRIAL</div>
+            <div class="mode-desc">High-speed steel pop-up CQB target course with split timing.</div>
+          </button>
+        </div>
+
+        <div class="menu-options">
+          <div class="opt-group">
+            <label>GRAPHICS PRESET</label>
+            <div class="seg-control">
+              <button data-quality="high" class="seg-btn">HIGH</button>
+              <button data-quality="ultra" class="seg-btn active">ULTRA</button>
+            </div>
+          </div>
+          <div class="opt-group">
+            <label>CAMERA OPTICS</label>
+            <div class="seg-control">
+              <button data-cam="standard" class="seg-btn active">CINEMATIC</button>
+              <button data-cam="bodycam" class="seg-btn">BODYCAM</button>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-deploy" class="deploy-btn">DEPLOY INTO SECTOR</button>
+        <div id="menu-status" class="menu-status">Initializing PBR shaders &amp; procedural assets...</div>
+
+        <div class="controls-grid">
+          <div><kbd>WASD</kbd> Move</div>
+          <div><kbd>SHIFT</kbd> Sprint</div>
+          <div><kbd>C / CTRL</kbd> Crouch</div>
+          <div><kbd>SPACE</kbd> Jump</div>
+          <div><kbd>Q / E</kbd> Tactical Lean</div>
+          <div><kbd>LMB</kbd> Fire</div>
+          <div><kbd>RMB</kbd> Aim (ADS)</div>
+          <div><kbd>R</kbd> Reload</div>
+          <div><kbd>X</kbd> Fire Mode</div>
+          <div><kbd>V</kbd> Suppressor</div>
+          <div><kbd>F</kbd> Flashlight</div>
+          <div><kbd>L</kbd> PEQ Laser</div>
+          <div><kbd>T</kbd> Inspect Gun</div>
+          <div><kbd>B</kbd> Bodycam</div>
+          <div><kbd>G</kbd> Frag Grenade</div>
+          <div><kbd>ESC</kbd> Pause</div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
